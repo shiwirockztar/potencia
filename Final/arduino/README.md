@@ -158,3 +158,22 @@ La forma observada en un ciclo completo debe repetirse cada aproximadamente
 > No conectar las salidas del ESP32 directamente a los MOSFET. Verificar
 > primero las senales logicas y luego las salidas aisladas del UCC21520 con una
 > sonda adecuada para la tension de cada lado del puente.
+
+## Control Wi-Fi del sketch `spwm/spwmgood/spwmgood.ino`
+
+Este sketch alternativo conserva los comandos seriales `F1` a `F400` y `M0` a
+`M100`, y tambien inicia un punto de acceso Wi-Fi protegido:
+
+- SSID: `SPWM-ESP32`
+- Contrasena: `controlSPWM26`
+- Pagina de control: `http://192.168.4.1`
+
+Conecta el celular a esa red y abre la pagina para cambiar la frecuencia
+fundamental (1-400 Hz) y la amplitud (0-100 %). Para cambiar las credenciales,
+edita `AP_SSID` y `AP_PASSWORD` al principio del sketch; la contrasena debe
+tener al menos ocho caracteres.
+
+El servidor web se atiende en una tarea separada para no procesar las
+solicitudes dentro del ciclo que actualiza el PWM. Aun asi, valida las senales
+con el procedimiento de osciloscopio descrito arriba antes de conectar la
+etapa de potencia.
