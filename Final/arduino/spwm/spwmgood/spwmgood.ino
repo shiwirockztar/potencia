@@ -98,6 +98,7 @@ const canvas=document.getElementById('wave'),ctx=canvas.getContext('2d');
 const frequency=document.getElementById('frequency'),amplitude=document.getElementById('amplitude');
 const frequencyRange=document.getElementById('frequencyRange'),amplitudeRange=document.getElementById('amplitudeRange');
 const message=document.getElementById('message'),applyButton=document.getElementById('apply');
+let hasUnappliedChanges=false;
 function drawWave(){
  const box=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
  if(!box.width||!box.height)return;
@@ -127,7 +128,7 @@ function drawWave(){
  document.getElementById('freqReadout').innerHTML=`${(parseFloat(frequency.value)||0).toFixed(1)} <small>Hz</small>`;
  document.getElementById('ampReadout').innerHTML=`${(amp*100).toFixed(1)} <small>%</small>`;
 }
-function syncInputs(source,target){target.value=source.value;drawWave()}
+function syncInputs(source,target){hasUnappliedChanges=true;target.value=source.value;message.className='message';message.textContent='Cambios pendientes de aplicar.';drawWave()}
 frequency.addEventListener('input',()=>syncInputs(frequency,frequencyRange));
 amplitude.addEventListener('input',()=>syncInputs(amplitude,amplitudeRange));
 frequencyRange.addEventListener('input',()=>syncInputs(frequencyRange,frequency));
@@ -135,11 +136,11 @@ amplitudeRange.addEventListener('input',()=>syncInputs(amplitudeRange,amplitude)
 window.addEventListener('resize',drawWave);
 document.getElementById('settings').addEventListener('submit',async event=>{
  event.preventDefault();message.className='message';message.textContent='Aplicando cambios…';applyButton.disabled=true;
- try{const data=new URLSearchParams(new FormData(event.currentTarget));data.set('_ajax','1');const response=await fetch('/set',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:data,cache:'no-store'});const result=await response.json();if(!response.ok)throw new Error(result.error||'No se pudieron aplicar los valores.');frequency.value=result.frequency;frequencyRange.value=result.frequency;amplitude.value=result.amplitude;amplitudeRange.value=result.amplitude;message.textContent='Parámetros aplicados correctamente.';drawWave()}
+ try{const data=new URLSearchParams(new FormData(event.currentTarget));data.set('_ajax','1');const response=await fetch('/set',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:data,cache:'no-store'});const result=await response.json();if(!response.ok)throw new Error(result.error||'No se pudieron aplicar los valores.');frequency.value=result.frequency;frequencyRange.value=result.frequency;amplitude.value=result.amplitude;amplitudeRange.value=result.amplitude;hasUnappliedChanges=false;message.textContent='Parámetros aplicados correctamente.';drawWave()}
  catch(error){message.className='message error';message.textContent=error.message||'Error de conexión con el ESP32.'}
  finally{applyButton.disabled=false}
 });
-async function refreshState(){try{const response=await fetch('/state',{cache:'no-store'});if(!response.ok)return;const state=await response.json();if(document.activeElement!==frequency&&document.activeElement!==frequencyRange){frequency.value=state.frequency;frequencyRange.value=state.frequency}if(document.activeElement!==amplitude&&document.activeElement!==amplitudeRange){amplitude.value=state.amplitude;amplitudeRange.value=state.amplitude}drawWave()}catch(error){message.className='message error';message.textContent='Sin comunicación con el ESP32.'}}
+async function refreshState(){if(hasUnappliedChanges)return;try{const response=await fetch('/state',{cache:'no-store'});if(!response.ok)return;const state=await response.json();if(hasUnappliedChanges)return;frequency.value=state.frequency;frequencyRange.value=state.frequency;amplitude.value=state.amplitude;amplitudeRange.value=state.amplitude;drawWave()}catch(error){if(!hasUnappliedChanges){message.className='message error';message.textContent='Sin comunicación con el ESP32.'}}}
 drawWave();refreshState();setInterval(refreshState,1500);
 </script></body></html>)HTML";
 
