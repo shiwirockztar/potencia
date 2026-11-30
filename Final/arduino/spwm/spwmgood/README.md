@@ -8,14 +8,9 @@ acceso Wi-Fi del propio ESP32. Tambien conserva el control por puerto serial.
 
 Se necesita una placa ESP32 y una version reciente del paquete **Arduino-ESP32**
 que incluya las funciones `ledcAttach()` y `ledcOutputInvert()`. Las bibliotecas
-`WiFi.h` y `WebServer.h` vienen con el paquete de ESP32; no es necesario
-instalarlas por separado.
-
-> **Importante: revisa la contrasena del punto de acceso.** En el codigo actual,
-> `AP_PASSWORD` esta configurada como `"12345"`. El punto de acceso WPA2 del
-> ESP32 requiere una contrasena de al menos 8 caracteres; con `"12345"`,
-> `WiFi.softAP()` puede fallar y el AP no iniciara. Cambiala por una contrasena
-> de 8 caracteres o mas antes de cargar el sketch.
+`WiFi.h`, `WebServer.h` y `DNSServer.h` vienen con el paquete de ESP32; no es
+necesario instalarlas por separado. La contrasena del punto de acceso debe tener
+al menos 8 caracteres para que `WiFi.softAP()` pueda iniciar la red WPA2.
 
 ## Conexiones y senales
 
@@ -37,8 +32,11 @@ directamente a compuertas de MOSFET ni a una etapa de potencia.
 3. En el celular, conectate a la red cuyo nombre esta definido en `AP_SSID`
    (por defecto, `SPWM-ESP32`). Ingresa la contrasena configurada en
    `AP_PASSWORD`.
-4. Abre esa direccion IP en el navegador; por ejemplo,
-   `http://192.168.4.1`.
+4. El telefono puede abrir automaticamente la pagina de configuracion al
+   detectar el portal cautivo. Si no aparece, acepta permanecer conectado a la
+   red sin Internet y escribe en el navegador la direccion que indica el
+   monitor serial, incluyendo `http://` (por ejemplo,
+   `http://192.168.4.1`). No uses `https://`.
 5. Ingresa los valores y pulsa **Actualizar salidas**.
 
 El ESP32 crea su propia red y no proporciona acceso a Internet. Para cambiar el
@@ -73,10 +71,14 @@ fuera de rango se rechaza y no reemplaza los parametros actuales.
 - GPIO 25 entrega ese PWM; GPIO 26 entrega la version invertida mediante el
   hardware LEDC.
 
-El servidor HTTP se atiende en una tarea separada, fijada al nucleo 0, para no
-procesar las solicitudes dentro de `loop()`, donde se actualiza el PWM. Un
-bloqueo critico breve protege los parametros compartidos entre esa tarea, el
-control serial y el ciclo de generacion.
+El portal cautivo responde las consultas DNS con la IP del ESP32 y muestra la
+pagina de configuracion tambien para rutas HTTP desconocidas. La deteccion y
+apertura automatica dependen del sistema operativo del telefono; el ESP32 no
+puede forzarla en todos los dispositivos. El servidor DNS y HTTP se atienden en
+una tarea separada, fijada al nucleo 0, para no procesar las solicitudes dentro
+de `loop()`, donde se actualiza el PWM. Un bloqueo critico breve protege los
+parametros compartidos entre esa tarea, el control serial y el ciclo de
+generacion.
 
 ## Control serial
 
@@ -96,8 +98,9 @@ modifican los mismos parametros.
 - **El AP no aparece:** revisa que `WiFi.softAP()` haya iniciado y que
   `AP_PASSWORD` tenga al menos 8 caracteres. El monitor serial informa si falla
   el inicio.
-- **La pagina no abre:** confirma que el celular siga conectado al AP y abre
-  la IP que aparece en el monitor serial.
+- **La pagina no se abre automaticamente:** confirma que el celular siga
+  conectado al AP y abre la IP que aparece en el monitor serial. Algunos
+  telefonos no muestran el portal cautivo automaticamente.
 - **El cambio no se aplica:** usa frecuencia entre 1 y 400 Hz y amplitud entre
   0 y 100 %; comprueba que el navegador haya mostrado “Salidas actualizadas”.
 

@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <WiFi.h>
 #include <WebServer.h>
+#include <DNSServer.h>
 
 // Pines de salida
 const uint8_t PIN_NORMAL = 25;
@@ -10,7 +11,7 @@ const uint8_t PIN_INVERTIDO = 26;
 
 // Punto de acceso Wi-Fi
 const char *AP_SSID = "SPWM-ESP32";
-const char *AP_PASSWORD = "12345";
+const char *AP_PASSWORD = "123456789";
 
 // Configuracion PWM
 const uint32_t PORTADORA = 20000;
@@ -32,6 +33,7 @@ uint32_t tiempoAnterior = 0;
 String comando = "";
 
 WebServer servidor(80);
+DNSServer servidorDns;
 portMUX_TYPE parametrosMux = portMUX_INITIALIZER_UNLOCKED;
 
 String construirPagina(const String &mensaje = "") {
@@ -92,6 +94,7 @@ bool leerNumero(const String &nombre, float &valor) {
 void atenderServidor(void *parametro) {
   (void)parametro;
   while (true) {
+    servidorDns.processNextRequest();
     servidor.handleClient();
     vTaskDelay(pdMS_TO_TICKS(1));
   }
@@ -154,6 +157,8 @@ void setup() {
 
   WiFi.mode(WIFI_AP);
   if (WiFi.softAP(AP_SSID, AP_PASSWORD)) {
+    servidorDns.start(53, "*", WiFi.softAPIP());
+
     servidor.on("/", HTTP_GET, []() {
       servidor.send(200, "text/html; charset=utf-8", construirPagina());
     });
@@ -181,7 +186,9 @@ void setup() {
     });
 
     servidor.onNotFound([]() {
-      servidor.send(404, "text/plain; charset=utf-8", "Ruta no encontrada");
+      // Las comprobaciones de portal cautivo usan rutas distintas de "/".
+      // Mostrar la interfaz directamente tambien evita depender de redirects.
+      servidor.send(200, "text/html; charset=utf-8", construirPagina());
     });
     servidor.begin();
 
@@ -191,8 +198,9 @@ void setup() {
     } else {
       Serial.print("Wi-Fi AP: ");
       Serial.println(AP_SSID);
-      Serial.print("Conectate y abre http://");
+      Serial.print("Interfaz: http://");
       Serial.println(WiFi.softAPIP());
+      Serial.println("Usa http:// (no https://) si la pagina no se abre automaticamente.");
     }
   } else {
     Serial.println("Error: no se pudo iniciar el punto de acceso Wi-Fi");
