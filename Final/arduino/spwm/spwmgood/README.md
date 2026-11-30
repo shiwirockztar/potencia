@@ -54,12 +54,13 @@ La pagina acepta:
 Los valores se validan antes de aplicarse. Un envio incompleto, no numerico o
 fuera de rango se rechaza y no reemplaza los parametros actuales.
 
-La interfaz muestra una gráfica conceptual de la referencia senoidal, la
-portadora triangular y la salida SPWM. La gráfica responde al mover los
-controles; los valores aplicados se sincronizan con el ESP32 y se actualizan
-tambien cuando cambias la frecuencia o amplitud por el monitor serial. La
-portadora se representa comprimida para que los pulsos puedan distinguirse en
-la pantalla; no es una captura de medición de los GPIO.
+La interfaz muestra una gráfica conceptual animada de la referencia senoidal,
+la portadora triangular y la salida SPWM. La senoide se desplaza lentamente
+para que el movimiento sea visible; esto es solo una animación de vista previa,
+no una captura de medición de los GPIO. La gráfica también responde al mover
+los controles; los valores aplicados se sincronizan con el ESP32 y se actualizan
+cuando cambias la frecuencia o amplitud por el monitor serial. La portadora se
+representa comprimida para que los pulsos puedan distinguirse en la pantalla.
 
 ## Como se genera el SPWM
 

@@ -74,7 +74,7 @@ input[type=range]{width:100%;margin:12px 0 0;accent-color:var(--cyan)}.range-end
 <header class="top"><div class="brand"><div class="logo">S</div><div><p class="eyebrow">ESP32 · Generador de señal</p><h1>SPWM Control</h1></div></div><div class="status"><i class="dot"></i> Punto de acceso activo</div></header>
 <section class="card"><div class="section-head"><div><h2>Vista de la señal</h2><p class="sub">Referencia senoidal y salida SPWM</p></div><span class="pill">VISTA PREVIA</span></div>
 <div class="chartbox"><canvas id="wave" role="img" aria-label="Gráfica conceptual de referencia senoidal y señal SPWM"></canvas><div class="legend"><span><i class="swatch"></i>Referencia senoidal</span><span><i class="swatch carrier"></i>Portadora triangular</span><span><i class="swatch pwm"></i>Salida SPWM</span></div></div>
-<p class="chart-note">Vista previa conceptual de 2 periodos; la portadora de 20 kHz está comprimida. Aplica los parámetros para actualizar las salidas.</p>
+<p class="chart-note">Vista previa animada de 2 periodos; la senoide se desplaza lentamente y la portadora de 20 kHz está comprimida. Aplica los parámetros para actualizar las salidas.</p>
 <div class="metrics"><div class="metric"><label>Frecuencia fundamental</label><strong id="freqReadout">)HTML";
   pagina += String(frecuenciaActual, 1);
   pagina += R"HTML( <small>Hz</small></strong></div><div class="metric"><label>Índice de modulación</label><strong id="ampReadout">)HTML";
@@ -99,10 +99,12 @@ const frequency=document.getElementById('frequency'),amplitude=document.getEleme
 const frequencyRange=document.getElementById('frequencyRange'),amplitudeRange=document.getElementById('amplitudeRange');
 const message=document.getElementById('message'),applyButton=document.getElementById('apply');
 let hasUnappliedChanges=false;
+let wavePhase=0,lastAnimationTime=0;
 function drawWave(){
  const box=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
  if(!box.width||!box.height)return;
- canvas.width=Math.round(box.width*dpr);canvas.height=Math.round(box.height*dpr);
+ const canvasWidth=Math.round(box.width*dpr),canvasHeight=Math.round(box.height*dpr);
+ if(canvas.width!==canvasWidth||canvas.height!==canvasHeight){canvas.width=canvasWidth;canvas.height=canvasHeight}
  ctx.setTransform(dpr,0,0,dpr,0,0);
  const w=box.width,h=box.height,left=49,right=w-12,top=20,mid=93,pwmTop=166,pwmBottom=h-26,plotW=right-left;
  const amp=Math.max(0,Math.min(100,parseFloat(amplitude.value)||0))/100;
@@ -116,18 +118,19 @@ function drawWave(){
  const yScale=(pwmTop-top)/2;
  ctx.beginPath();
  const points=Math.max(500,Math.round(plotW*2));
- for(let i=0;i<=points;i++){const x=i/points,signal=amp*Math.sin(4*Math.PI*x),y=mid-signal*yScale;const px=left+x*plotW;if(i===0)ctx.moveTo(px,y);else ctx.lineTo(px,y)}
+ for(let i=0;i<=points;i++){const x=i/points,signal=amp*Math.sin(4*Math.PI*x+wavePhase),y=mid-signal*yScale;const px=left+x*plotW;if(i===0)ctx.moveTo(px,y);else ctx.lineTo(px,y)}
  ctx.strokeStyle='#a78bfa';ctx.lineWidth=2;ctx.stroke();
  ctx.beginPath();
  for(let i=0;i<=points;i++){const x=i/points,cycle=(x*48)%1,carrier=1-4*Math.abs(cycle-.5),y=mid-carrier*yScale;const px=left+x*plotW;if(i===0)ctx.moveTo(px,y);else ctx.lineTo(px,y)}
  ctx.strokeStyle='#63738a';ctx.lineWidth=1;ctx.stroke();
  ctx.strokeStyle='#34d5e8';ctx.lineWidth=2;ctx.beginPath();
  let wasHigh=false;
- for(let i=0;i<=points;i++){const x=i/points,signal=amp*Math.sin(4*Math.PI*x),cycle=(x*48)%1,carrier=1-4*Math.abs(cycle-.5),high=signal>=carrier,px=left+x*plotW,y=high?pwmTop+8:pwmBottom-5;if(i===0)ctx.moveTo(px,y);else{if(high!==wasHigh)ctx.lineTo(px,high?pwmTop+8:pwmBottom-5);ctx.lineTo(px,y)}wasHigh=high}
+ for(let i=0;i<=points;i++){const x=i/points,signal=amp*Math.sin(4*Math.PI*x+wavePhase),cycle=(x*48)%1,carrier=1-4*Math.abs(cycle-.5),high=signal>=carrier,px=left+x*plotW,y=high?pwmTop+8:pwmBottom-5;if(i===0)ctx.moveTo(px,y);else{if(high!==wasHigh)ctx.lineTo(px,high?pwmTop+8:pwmBottom-5);ctx.lineTo(px,y)}wasHigh=high}
  ctx.stroke();
  document.getElementById('freqReadout').innerHTML=`${(parseFloat(frequency.value)||0).toFixed(1)} <small>Hz</small>`;
  document.getElementById('ampReadout').innerHTML=`${(amp*100).toFixed(1)} <small>%</small>`;
 }
+function animateWave(timestamp){if(lastAnimationTime){wavePhase=(wavePhase+Math.min(timestamp-lastAnimationTime,50)*0.001*1.4)%(2*Math.PI);drawWave()}lastAnimationTime=timestamp;requestAnimationFrame(animateWave)}
 function syncInputs(source,target){hasUnappliedChanges=true;target.value=source.value;message.className='message';message.textContent='Cambios pendientes de aplicar.';drawWave()}
 frequency.addEventListener('input',()=>syncInputs(frequency,frequencyRange));
 amplitude.addEventListener('input',()=>syncInputs(amplitude,amplitudeRange));
@@ -141,7 +144,7 @@ document.getElementById('settings').addEventListener('submit',async event=>{
  finally{applyButton.disabled=false}
 });
 async function refreshState(){if(hasUnappliedChanges)return;try{const response=await fetch('/state',{cache:'no-store'});if(!response.ok)return;const state=await response.json();if(hasUnappliedChanges)return;frequency.value=state.frequency;frequencyRange.value=state.frequency;amplitude.value=state.amplitude;amplitudeRange.value=state.amplitude;drawWave()}catch(error){if(!hasUnappliedChanges){message.className='message error';message.textContent='Sin comunicación con el ESP32.'}}}
-drawWave();refreshState();setInterval(refreshState,1500);
+drawWave();refreshState();setInterval(refreshState,1500);requestAnimationFrame(animateWave);
 </script></body></html>)HTML";
 
   if (mensaje.length() > 0) {
