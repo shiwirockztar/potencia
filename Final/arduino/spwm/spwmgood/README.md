@@ -37,7 +37,8 @@ directamente a compuertas de MOSFET ni a una etapa de potencia.
    red sin Internet y escribe en el navegador la direccion que indica el
    monitor serial, incluyendo `http://` (por ejemplo,
    `http://192.168.4.1`). No uses `https://`.
-5. Ingresa los valores y pulsa **Actualizar salidas**.
+5. Ajusta frecuencia y amplitud con los campos o deslizadores y pulsa
+   **Aplicar parámetros**.
 
 El ESP32 crea su propia red y no proporciona acceso a Internet. Para cambiar el
 nombre o la contrasena, edita `AP_SSID` y `AP_PASSWORD` al inicio del archivo
@@ -52,6 +53,13 @@ La pagina acepta:
 
 Los valores se validan antes de aplicarse. Un envio incompleto, no numerico o
 fuera de rango se rechaza y no reemplaza los parametros actuales.
+
+La interfaz muestra una gráfica conceptual de la referencia senoidal, la
+portadora triangular y la salida SPWM. La gráfica responde al mover los
+controles; los valores aplicados se sincronizan con el ESP32 y se actualizan
+tambien cuando cambias la frecuencia o amplitud por el monitor serial. La
+portadora se representa comprimida para que los pulsos puedan distinguirse en
+la pantalla; no es una captura de medición de los GPIO.
 
 ## Como se genera el SPWM
 
@@ -102,7 +110,8 @@ modifican los mismos parametros.
   conectado al AP y abre la IP que aparece en el monitor serial. Algunos
   telefonos no muestran el portal cautivo automaticamente.
 - **El cambio no se aplica:** usa frecuencia entre 1 y 400 Hz y amplitud entre
-  0 y 100 %; comprueba que el navegador haya mostrado “Salidas actualizadas”.
+  0 y 100 %; comprueba que la interfaz confirme que los parámetros se
+  aplicaron correctamente.
 
 Antes de conectar una etapa de potencia, comprueba las senales de ambos GPIO
 con un osciloscopio y verifica el comportamiento del driver, el aislamiento y
