@@ -100,6 +100,7 @@ const frequencyRange=document.getElementById('frequencyRange'),amplitudeRange=do
 const message=document.getElementById('message'),applyButton=document.getElementById('apply');
 let hasUnappliedChanges=false;
 let wavePhase=0,lastAnimationTime=0;
+let lastKnownState=null;
 function drawWave(){
  const box=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
  if(!box.width||!box.height)return;
@@ -139,11 +140,11 @@ amplitudeRange.addEventListener('input',()=>syncInputs(amplitudeRange,amplitude)
 window.addEventListener('resize',drawWave);
 document.getElementById('settings').addEventListener('submit',async event=>{
  event.preventDefault();message.className='message';message.textContent='Aplicando cambios…';applyButton.disabled=true;
- try{const data=new URLSearchParams(new FormData(event.currentTarget));data.set('_ajax','1');const response=await fetch('/set',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:data,cache:'no-store'});const result=await response.json();if(!response.ok)throw new Error(result.error||'No se pudieron aplicar los valores.');frequency.value=result.frequency;frequencyRange.value=result.frequency;amplitude.value=result.amplitude;amplitudeRange.value=result.amplitude;hasUnappliedChanges=false;message.textContent='Parámetros aplicados correctamente.';drawWave()}
+ try{const data=new URLSearchParams(new FormData(event.currentTarget));data.set('_ajax','1');const response=await fetch('/set',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:data,cache:'no-store'});const result=await response.json();if(!response.ok)throw new Error(result.error||'No se pudieron aplicar los valores.');frequency.value=result.frequency;frequencyRange.value=result.frequency;amplitude.value=result.amplitude;amplitudeRange.value=result.amplitude;lastKnownState={frequency:Number(result.frequency),amplitude:Number(result.amplitude)};hasUnappliedChanges=false;message.textContent='Parámetros aplicados correctamente.';drawWave()}
  catch(error){message.className='message error';message.textContent=error.message||'Error de conexión con el ESP32.'}
  finally{applyButton.disabled=false}
 });
-async function refreshState(){if(hasUnappliedChanges)return;try{const response=await fetch('/state',{cache:'no-store'});if(!response.ok)return;const state=await response.json();if(hasUnappliedChanges)return;frequency.value=state.frequency;frequencyRange.value=state.frequency;amplitude.value=state.amplitude;amplitudeRange.value=state.amplitude;drawWave()}catch(error){if(!hasUnappliedChanges){message.className='message error';message.textContent='Sin comunicación con el ESP32.'}}}
+async function refreshState(){if(hasUnappliedChanges)return;try{const response=await fetch('/state',{cache:'no-store'});if(!response.ok)return;const state=await response.json();if(hasUnappliedChanges)return;const changed=[];if(lastKnownState){if(Number(state.frequency)!==lastKnownState.frequency)changed.push(`frecuencia a ${Number(state.frequency).toFixed(1)} Hz`);if(Number(state.amplitude)!==lastKnownState.amplitude)changed.push(`amplitud a ${Number(state.amplitude).toFixed(1)} %`)}lastKnownState={frequency:Number(state.frequency),amplitude:Number(state.amplitude)};frequency.value=state.frequency;frequencyRange.value=state.frequency;amplitude.value=state.amplitude;amplitudeRange.value=state.amplitude;if(changed.length){message.className='message';message.textContent=`Actualización desde el monitor serial: ${changed.join(' y ')}.`}drawWave()}catch(error){if(!hasUnappliedChanges){message.className='message error';message.textContent='Sin comunicación con el ESP32.'}}}
 drawWave();refreshState();setInterval(refreshState,1500);requestAnimationFrame(animateWave);
 </script></body></html>)HTML";
 
@@ -265,6 +266,14 @@ void setup() {
       fSeno = nuevaFrecuencia;
       m = nuevaAmplitud / 100.0f;
       portEXIT_CRITICAL(&parametrosMux);
+
+      Serial.println("Parametros actualizados desde la interfaz web:");
+      Serial.print("Frecuencia: ");
+      Serial.print(nuevaFrecuencia, 1);
+      Serial.println(" Hz");
+      Serial.print("Amplitud: ");
+      Serial.print(nuevaAmplitud, 1);
+      Serial.println(" %");
 
       if (solicitudAjax) {
         String respuesta = "{\"frequency\":" + String(nuevaFrecuencia, 1) +

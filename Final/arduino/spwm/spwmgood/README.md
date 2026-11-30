@@ -61,6 +61,8 @@ no una captura de medición de los GPIO. La gráfica también responde al mover
 los controles; los valores aplicados se sincronizan con el ESP32 y se actualizan
 cuando cambias la frecuencia o amplitud por el monitor serial. La portadora se
 representa comprimida para que los pulsos puedan distinguirse en la pantalla.
+Al detectar cambios hechos desde el monitor serial, la interfaz muestra un
+aviso con los parametros actualizados y sus nuevos valores.
 
 ## Como se genera el SPWM
 
@@ -100,7 +102,8 @@ Termina cada comando con nueva linea:
 | `M` seguido de una amplitud | Ajusta la amplitud a 0-100 % | `M80` |
 
 El monitor informa el valor aplicado. Los comandos seriales y la pagina web
-modifican los mismos parametros.
+modifican los mismos parametros. Al aplicar cambios desde la pagina, el monitor
+serial tambien muestra la frecuencia y amplitud recibidas.
 
 ## Diagnostico rapido
 
